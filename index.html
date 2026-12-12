@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="dark">
+<link rel="stylesheet" href="resources.css">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -783,7 +784,7 @@ footer a { color: var(--mute); }
     </div>
     <nav class="nav" id="nav">
       <button data-tab="courses" class="on"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span>Courses</span></button>
-      <button data-tab="timetable"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Timetable</span></button>
+      <button data-tab="resources"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg><span>Resources</span></button>
       <button data-tab="faculty"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17.5" cy="9" r="2.4"/><path d="M17 14.2c2.4.2 4 2.2 4 4.8"/></svg><span>Faculty</span></button>
       <button data-tab="cgpa"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V4M19 20v-6"/></svg><span>CGPA</span></button>
       <button data-tab="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg><span>Settings</span></button>
@@ -877,17 +878,9 @@ footer a { color: var(--mute); }
       <div class="grid" id="courseGrid"></div>
     </section>
 
-    <section id="timetable" class="view tt" hidden>
-      <div class="vhead"><h2>Weekly timetable</h2><span class="mute" id="ttCount"></span></div>
-      <div class="band">
-        <p class="tt-sort-hint" style="margin-bottom:12px">Click a heading to sort: ascending, descending, then off. On a phone, swipe sideways to see every column.</p>
-        <div class="tablewrap">
-          <table>
-            <thead id="ttHead"></thead>
-            <tbody id="ttBody"></tbody>
-          </table>
-        </div>
-      </div>
+    <section id="resources" class="view" hidden>
+      <div class="vhead"><h2>Resources</h2><span class="mute" id="resCount"></span></div>
+      <div id="resBody"></div>
     </section>
 
     <section id="faculty" class="view" hidden>
@@ -1367,54 +1360,6 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
-/* ── timetable ── */
-function sortBy(k) {
-  if (SORT.k !== k) SORT = { k, dir: 1 };
-  else if (SORT.dir === 1) SORT.dir = -1;
-  else SORT = { k: null, dir: 1 };
-  renderTimetable();
-}
-
-function renderTimetable() {
-  const cols = [['day', 'Day'], ['slot', 'Slot'], ['time', 'Time'], ['code', 'Code'],
-    ['title', 'Course'], ['venue', 'Venue'], ['lect', 'Lecturers'], ['deg', 'Programmes']];
-  $('#ttHead').innerHTML = '<tr>' + cols.map((c) =>
-    `<th onclick="sortBy('${c[0]}')">${c[1]}${SORT.k === c[0] ? (SORT.dir === 1 ? ' ▲' : ' ▼') : ''}</th>`).join('') + '</tr>';
-
-  const rows = TT_ROWS
-    .filter((r) => visible(BY_CODE[r.code]) && (!S.day || r.day === S.day))
-    .map((r) => {
-      const c = BY_CODE[r.code];
-      const t = timeInfo(r);
-      return { r, c, t, day: DAYS.indexOf(r.day), slot: r.slot, time: t.time, code: r.code,
-        title: c.title, venue: t.venue, lect: c.lecturers.join(', '),
-        deg: [...new Set(c.mem.map((m) => m.deg))].join(', ') };
-    });
-
-  if (SORT.k) {
-    rows.sort((a, b) => {
-      const x = a[SORT.k], y = b[SORT.k];
-      return (typeof x === 'number' ? x - y : String(x).localeCompare(y)) * SORT.dir;
-    });
-  } else {
-    rows.sort((a, b) => a.day - b.day || a.slot - b.slot);
-  }
-
-  const todayName = DAYS[new Date().getDay() - 1];
-  $('#ttCount').textContent = rows.length + ' class slot' + (rows.length === 1 ? '' : 's');
-  $('#ttBody').innerHTML = rows.map((x) => `
-    <tr class="${x.r.day === todayName ? 'today' : ''}">
-      <td data-label="Day">${x.r.day}</td>
-      <td data-label="Slot">${SLOTS[x.slot]}</td>
-      <td data-label="Time">${esc(x.time)}</td>
-      <td data-label="Code" class="code">${esc(x.code)}</td>
-      <td data-label="Course">${esc(x.title)}</td>
-      <td data-label="Venue">${esc(x.venue)}</td>
-      <td data-label="Lecturers">${esc(x.lect)}</td>
-      <td data-label="Programmes">${esc(x.deg)}</td>
-    </tr>`).join('') || '<tr class="empty"><td colspan="8" class="mute">No classes match these filters.</td></tr>';
-}
-
 /* ── faculty ── */
 function renderFaculty() {
   const map = {};
@@ -1674,7 +1619,7 @@ document.addEventListener('click', (e) => { if (!e.target.closest('.search')) $(
 function clearFocus() { FOCUS = null; render(); }
 
 /* ── tabs, settings, header ── */
-const TABS = ['courses', 'timetable', 'faculty', 'cgpa', 'settings'];
+const TABS = ['courses', 'resources', 'faculty', 'cgpa', 'settings'];
 
 function tabFromHash() {
   const t = location.hash.slice(1).split('?')[0];
@@ -1685,7 +1630,7 @@ function setTab(t, fromHistory) {
   if (!fromHistory && tabFromHash() !== t) history.pushState(null, '', '#' + t);
   TAB = t;
   document.querySelectorAll('#nav [data-tab]').forEach((b) => b.classList.toggle('on', b.dataset.tab === t));
-  ['courses', 'timetable', 'faculty', 'cgpa', 'settings'].forEach((id) => { $('#' + id).hidden = id !== t; });
+  ['courses', 'resources', 'faculty', 'cgpa', 'settings'].forEach((id) => { $('#' + id).hidden = id !== t; });
   render();
   window.scrollTo({ top: 0 });
 }
@@ -1772,16 +1717,21 @@ function clearData() {
 }
 
 function render() {
+  const onRes = TAB === 'resources' && !!window.renderResources;
+  $('.filters').hidden = onRes;
+  $('.hero-wrap').classList.toggle('compact', onRes);
   renderFilters();
   renderHeader();
-  renderHero();
+  if (onRes && window.resourcesHero) resourcesHero();
+  else renderHero();
   $('#focusBar').innerHTML = FOCUS
     ? `<p><span class="chip">Showing only: ${esc(FOCUS.key)}</span> <button class="linkbtn" onclick="clearFocus()">Clear</button></p>`
     : '';
   if (TAB === 'courses') renderCourses();
-  if (TAB === 'timetable') renderTimetable();
   if (TAB === 'faculty') renderFacultyPage();
   if (TAB === 'cgpa') renderCgpa();
+  if (onRes) renderResources();
+  if (window.updateSelBar) updateSelBar();
 }
 
 /* ── init ── */
@@ -1803,5 +1753,7 @@ setTab(tabFromHash(), true);
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
 </script>
+<script src="resources-data.js"></script>
+<script src="resources.js"></script>
 </body>
 </html>
